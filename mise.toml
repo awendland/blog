@@ -30,7 +30,7 @@ run = "hugo server --buildDrafts --port 3113"
 
 [tasks.build]
 description = "Build the site into public/ (what Netlify runs)"
-run = "hugo"
+run = "mkdir -p public && hugo"
 
 [tasks.lint]
 description = "Run every hk check against all files"

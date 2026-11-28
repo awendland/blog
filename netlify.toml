@@ -1,5 +1,8 @@
 [build]
-  command = "hugo"
+  # Create public/ first: on a fresh checkout Hugo 0.121 can race writing
+  # content files (e.g. public/LICENSE) before it creates the folder, failing
+  # roughly half of clean builds.
+  command = "mkdir -p public && hugo"
   publish = "public"
 
 [build.environment]
