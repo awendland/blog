@@ -1,8 +1,9 @@
 """Engraving-style fjord footer, generated as SVG pen lines (stdlib only).
 
-View: on the water, looking down a fjord between towering walls; a turf-roofed
-farmstead on a meadow ledge. Light from the upper right: the left walls catch
-it, the right walls are in shadow. Tone = hatch density + cross-hatch layers,
+View: high on a cliff edge. A path wends across the bare rock ledge you stand
+on to a cairn at the drop; far below, the fjord winds away; across it, a great
+slope with two turf-roofed farms, a waterfall, and a path along the far shore
+that switchbacks up to the ridge. Tone = hatch density + cross-hatch layers,
 lighter with distance.
 
 Usage: mise run footer:generate  (or: python3 scripts/fjord-footer.py static/footer-fjord.svg)
@@ -125,38 +126,13 @@ def ridge_shadow_side(ridge, x, dx=6):
     """+1 where the ridge falls away to the right (face turned from a right-hand sun)... used for snow/shade."""
     return interp_y(ridge, x + dx) - interp_y(ridge, x - dx)
 
-# ------------------------------------------------------------------ scene geometry
-LEFT_SHORE = [(-10, 524), (200, 455), (380, 405), (520, 372), (620, 352), (690, 343)]
-RIGHT_SHORE = [(1610, 532), (1400, 460), (1220, 410), (1080, 375), (980, 352), (910, 343)]
+# ------------------------------------------------------------------ scene: high on a cliff edge
+# You stand on a bare rock ledge (bottom left); a path wends from your feet to
+# the edge. Far below, the fjord is a ribbon of water; across it a great slope
+# with two turf-roofed farms, a waterfall, and a path that follows the far
+# shore and switchbacks up to the ridge. Snowy ranges recede behind.
 
-FAR_RIDGE = roughen([(540, 336), (575, 316), (610, 294), (650, 262), (690, 284), (730, 250), (760, 226), (800, 248),
-                     (845, 210), (880, 238), (915, 254), (950, 242), (990, 274), (1030, 298), (1070, 336)], 5, 1)
-FAR = FAR_RIDGE + [(1070, 342), (540, 342)]
-
-L3_RIDGE = roughen([(540, 300), (575, 262), (612, 236), (650, 266), (700, 300), (722, 342)], 5, 2)
-L3 = L3_RIDGE + [(690, 343), (620, 352), (540, 364)]
-L2_RIDGE = roughen([(290, 172), (340, 148), (395, 132), (430, 160), (470, 150), (520, 196), (565, 228), (600, 270),
-                    (632, 312), (640, 350)], 7, 3)
-L2 = L2_RIDGE + [(620, 352), (520, 372), (380, 405), (290, 428)]
-L1_RIDGE = roughen([(-10, 30), (50, 16), (110, 44), (165, 28), (215, 64), (262, 86), (300, 112), (318, 142), (326, 188), (346, 214),
-                    (352, 266), (372, 296), (380, 352), (396, 372), (400, 404)], 7, 4)
-L1 = L1_RIDGE + [(380, 405), (200, 455), (-10, 524)]
-
-R3_RIDGE = roughen([(880, 342), (905, 300), (945, 262), (990, 240), (1030, 252), (1070, 286), (1090, 330), (1092, 380)], 5, 5)
-R3 = R3_RIDGE + [(1080, 375), (980, 352), (910, 343)]
-R2_RIDGE = roughen([(1000, 352), (1018, 300), (1050, 236), (1100, 186), (1150, 170), (1200, 140), (1262, 130), (1320, 150),
-                    (1340, 250), (1336, 440)], 7, 6)
-R2 = R2_RIDGE + [(1220, 410), (1080, 375)]
-R1_RIDGE = roughen([(1186, 406), (1196, 372), (1200, 318), (1222, 290), (1228, 236), (1250, 206), (1258, 160), (1282, 134), (1322, 96), (1386, 62), (1446, 36),
-                    (1520, 18), (1610, 8)], 9, 7)
-R1 = R1_RIDGE + [(1610, 532), (1400, 460), (1220, 410)]
-
-FALLS = [(1350, 98), (1356, 98), (1354, 150), (1349, 200), (1348, 240), (1341, 300), (1337, 360), (1335, 448),
-         (1327, 448), (1329, 360), (1333, 300), (1340, 240), (1342, 200), (1347, 150)]
-MEADOW = roughen([(430, 352), (452, 336), (486, 326), (522, 324), (556, 336)], 2, 9) + [(540, 356), (470, 368)]
-
-WALLS = [("L1", L1), ("L2", L2), ("L3", L3), ("R1", R1), ("R2", R2), ("R3", R3), ("FAR", FAR)]
-# ------------------------------------------------------------------ paths (wending)
+# ---- helpers: paths, houses, spruces
 def chaikin(pts, n=3):
     for _ in range(n):
         out = [pts[0]]
@@ -169,10 +145,9 @@ def dist_seg(p, a, b):
     dx, dy = bx - ax, by - ay; L = dx * dx + dy * dy
     t = 0 if L == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / L))
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-PATHS = []  # (smoothed centreline, per-point widths, bbox, occluders)
+PATHS = []
 def add_path(pts, w0, w1, occluders=()):
-    sm = chaikin(pts)
-    n = len(sm)
+    sm = chaikin(pts); n = len(sm)
     ws = [w0 + (w1 - w0) * i / max(1, n - 1) for i in range(n)]
     xs = [x for x, _ in sm]; ys = [y for _, y in sm]; wm = max(w0, w1)
     PATHS.append((sm, ws, (min(xs) - wm, min(ys) - wm, max(xs) + wm, max(ys) + wm), list(occluders)))
@@ -183,20 +158,64 @@ def on_path(x, y, pad=0.0):
                 if dist_seg((x, y), a, b) <= ws[i] / 2 + pad: return True
     return False
 
-# along the shore at the foot of the near cliff, past the farm, toward the far end
-add_path([(0, 500), (60, 488), (110, 468), (160, 460), (210, 438), (262, 430), (310, 412), (352, 404), (392, 393),
-          (420, 378), (446, 364), (490, 366), (540, 360), (584, 352), (624, 345), (660, 341), (690, 339)], 8, 1.2)
-# from the farm, winding up to the ridge
-add_path([(512, 330), (482, 314), (470, 292), (498, 268), (520, 242), (502, 216), (472, 198), (462, 174), (470, 154)], 4.2, 2.0, [L1])
-# switchbacks traversing the shadowed cliff, right of the waterfall
-add_path([(1452, 466), (1420, 440), (1384, 410), (1392, 396), (1440, 380), (1488, 360), (1494, 346), (1450, 322),
-          (1404, 296), (1410, 282), (1460, 262), (1512, 236), (1516, 222), (1472, 196), (1440, 170), (1450, 158),
-          (1500, 136), (1540, 108), (1536, 92), (1508, 64), (1500, 40)], 6, 2.2)
-# through the spruces on the right shore
-add_path([(1088, 372), (1128, 362), (1112, 340), (1146, 322), (1132, 300), (1160, 280), (1150, 262)], 2.6, 1.5, [R1])
+def house(x, y, w, h):
+    polyline(0.6, [(x, y), (x, y - h), (x + w, y - h), (x + w, y)])
+    for i in range(int(w / 2.2)):
+        xx = x + 1.1 + i * 2.2
+        polyline(0.3, [(xx, y - h + 0.6), (xx, y - 0.4)])
+    peak = (x + w / 2, y - h - h * 0.85)
+    polyline(0.8, [(x - 2, y - h + 0.4), peak, (x + w + 2, y - h + 0.4)])
+    for i in range(1, 5):
+        f = i / 5
+        a = (x - 2 + (peak[0] - x + 2) * f, y - h + 0.4 + (peak[1] - y + h - 0.4) * f)
+        b = (x + w + 2 - (x + w + 2 - peak[0]) * f, y - h + 0.4 + (peak[1] - y + h - 0.4) * f)
+        polyline(0.3, [a, b])
+    polyline(1.1, [(x + w * 0.62, y), (x + w * 0.62, y - h * 0.6)])
 
-NEARER = {"SKY": [L1, R1, L2, R2, L3, R3, FAR], "FAR": [L1, R1, L2, R2, L3, R3], "L3": [L1, L2], "R3": [R1, R2],
-          "L2": [L1], "R2": [R1], "L1": [], "R1": []}
+def spruce(x, y, s, width=0.5):
+    polyline(width, [(x, y), (x, y - 11 * s)])
+    for i in range(6):
+        yy = y - 1.5 * s - i * 1.65 * s; half = (6 - i) * 0.95 * s
+        polyline(width, [(x - half, yy + 1.4 * s), (x, yy), (x + half, yy + 1.4 * s)])
+
+# ---- geometry (back to front)
+FAR_RIDGE = roughen([(-10, 240), (80, 222), (160, 236), (250, 196), (330, 214), (420, 180), (500, 206), (580, 170),
+                     (660, 198), (740, 176), (820, 204), (900, 186), (990, 214), (1080, 196), (1160, 222), (1260, 200),
+                     (1350, 226), (1450, 204), (1540, 230), (1610, 216)], 5, 1)
+FAR = FAR_RIDGE + [(1610, 380), (-10, 380)]
+MIDL_RIDGE = roughen([(-10, 300), (60, 276), (140, 288), (220, 250), (300, 270), (380, 234), (460, 262), (540, 244),
+                      (620, 282), (690, 330), (720, 400)], 6, 2)
+MIDL = MIDL_RIDGE + [(560, 402), (-10, 450)]
+OPP_RIDGE = roughen([(600, 332), (660, 302), (720, 268), (780, 226), (850, 188), (910, 160), (980, 140), (1050, 120),
+                     (1120, 104), (1180, 116), (1240, 100), (1310, 124), (1380, 140), (1450, 130), (1530, 160),
+                     (1610, 176)], 7, 3)
+FAR_SHORE = roughen([(560, 396), (640, 392), (720, 398), (800, 410), (880, 414), (960, 406), (1040, 412), (1120, 426),
+                     (1200, 434), (1300, 438), (1400, 446), (1500, 456), (1610, 462)], 3, 11)
+OPP = OPP_RIDGE + list(reversed(FAR_SHORE))
+NEAR_SHORE = roughen([(600, 404), (700, 424), (780, 446), (860, 452), (940, 444), (1020, 456), (1100, 478), (1180, 488),
+                      (1260, 484), (1340, 496), (1440, 516), (1530, 526), (1610, 530)], 4, 12)
+WATER = FAR_SHORE + list(reversed(NEAR_SHORE))
+NEAR_R = NEAR_SHORE + [(1610, 610), (-10, 610), (-10, 470), (300, 440), (560, 404)]
+LEDGE_TOP = roughen([(-10, 430), (120, 437), (260, 449), (400, 467), (520, 489), (600, 516)], 4, 4)
+LEDGE = LEDGE_TOP + [(612, 540), (606, 610), (-10, 610)]
+LEDGE_FACE = [(600, 516), (640, 530), (668, 562), (680, 610), (606, 610), (612, 540)]
+
+FARM_A = roughen([(958, 314), (986, 298), (1036, 294), (1062, 306)], 2, 8) + [(1034, 320), (976, 322)]
+FARM_B = roughen([(1222, 386), (1248, 372), (1290, 371), (1304, 384)], 2, 9) + [(1272, 393)]
+FALLS = [(1444, 134), (1450, 134), (1446, 220), (1438, 300), (1430, 380), (1428, 448), (1420, 448), (1422, 380),
+         (1430, 300), (1438, 220)]
+
+# ---- paths (wending)
+add_path([(24, 610), (60, 584), (140, 566), (196, 546), (172, 520), (226, 502), (318, 492), (380, 482), (440, 478),
+          (506, 488)], 22, 7)                                                  # your path, to the edge
+add_path([(640, 386), (820, 398), (1000, 410), (1236, 424)], 1.4, 2.6)          # along the far shore
+add_path([(1236, 424), (1210, 410), (1262, 396), (1252, 382), (1200, 366), (1140, 350), (1100, 334), (1060, 318),
+          (1032, 306), (1062, 288), (1110, 272), (1072, 252), (1122, 234), (1082, 212), (1132, 192), (1096, 172),
+          (1136, 152), (1110, 130), (1120, 108)], 3.8, 1.8)                       # up past both farms to the ridge
+
+NEARER = {"SKY": [LEDGE, LEDGE_FACE, NEAR_R, WATER, OPP, MIDL, FAR], "FAR": [LEDGE, LEDGE_FACE, NEAR_R, WATER, OPP, MIDL],
+          "MIDL": [LEDGE, LEDGE_FACE, NEAR_R, WATER, OPP], "OPP": [LEDGE, LEDGE_FACE, NEAR_R, WATER],
+          "WATER": [LEDGE, LEDGE_FACE, NEAR_R], "NEAR_R": [LEDGE, LEDGE_FACE], "LEDGE": [], "FACE": [LEDGE]}
 def occ(level, tone):
     def t(x, y):
         if on_path(x, y): return -9
@@ -205,82 +224,127 @@ def occ(level, tone):
         return tone(x, y)
     return t
 
-# ------------------------------------------------------------------ sky
-CLOUD = [(560, 230), (600, 206), (640, 200), (668, 180), (706, 172), (740, 186), (780, 176), (820, 186), (856, 182),
-         (900, 200), (940, 214), (1000, 236), (900, 236), (760, 228), (640, 236)]
-def sky_tone(x, y):
-    fade = 1.0 - y / 210
-    cloud = fbm(x * 0.004 + 3, y * 0.018)
-    return fade + (cloud - 0.5) * 0.9
-SKY = [(-10, -10), (1610, -10), (1610, 345), (-10, 345)]
-hatch([SKY, CLOUD], 0, 4.8, occ("SKY", sky_tone), 0.32, 0.4, step=10, wobble=0.2, seed=1, minlen=10)
-
-# ------------------------------------------------------------------ far range: snow on lit faces
-def far_tone(x, y):
-    below = y - interp_y(FAR_RIDGE, x)
-    slope = ridge_shadow_side(FAR_RIDGE, x)  # >0: ridge descends to the right -> faces the right-hand sun
-    shade = 0.75 if slope < 0 else 0.42
-    snowline = 1 if below > 26 + fbm(x * 0.05, 1) * 30 else 0
-    return shade * (0.5 + snowline * 0.5) + (fbm(x * .03, y * .03) - .5) * .3
-hatch([FAR], 68, 3.6, occ("FAR", far_tone), 0.38, 0.4, step=6, seed=2)
-clipline(0.7, FAR_RIDGE, [L1, R1, L2, R2, L3, R3])
-
-# ------------------------------------------------------------------ walls
-def make_tone(base, top, bottom, streak_amt=0.7, ledge_amt=0.25, seed=0):
+def make_tone(base, top, bottom, streak_amt=0.7, seed=0, streak_scale=(0.07, 0.0045)):
     def t(x, y):
-        v = (y - top) / max(1, bottom - top)            # 0 at ridge -> 1 at water
+        v = (y - top) / max(1, bottom - top)
         n = fbm(x * 0.011 + seed, y * 0.011)
-        streak = fbm(x * 0.07 + seed, y * 0.0045)       # vertical crevices
-        ledge = math.sin(y * 0.09 + fbm(x * 0.01, y * 0.01) * 6)
-        return base + v * 0.22 + max(0, v - 0.72) * 1.4 + (n - 0.5) * 0.55 + (streak - 0.5) * streak_amt + ledge * ledge_amt * 0.4
+        streak = fbm(x * streak_scale[0] + seed, y * streak_scale[1])
+        return base + v * 0.25 + (n - 0.5) * 0.55 + (streak - 0.5) * streak_amt
     return t
 
-# lit left walls (lighter), shadowed right walls (darker)
-L3t = occ("L3", make_tone(0.40, 230, 360, seed=1)); R3t = occ("R3", make_tone(0.62, 240, 380, seed=2))
-hatch([L3], 60, 3.9, L3t, 0.34, 0.45, seed=3)
-hatch([L3], 140, 4.6, L3t, 0.74, 0.4, seed=4)
-hatch([R3], 118, 3.6, R3t, 0.25, 0.45, seed=5)
-hatch([R3], 40, 4.2, R3t, 0.62, 0.4, seed=6)
-clipline(0.8, L3_RIDGE, [L1, L2]); clipline(0.8, R3_RIDGE, [R1, R2])
+# ---- sky
+def sky_tone(x, y):
+    return 1.0 - y / 200 + (fbm(x * 0.004 + 3, y * 0.018) - 0.5) * 0.9
+hatch([[(-10, -10), (1610, -10), (1610, 380), (-10, 380)]], 0, 4.8, occ("SKY", sky_tone), 0.34, 0.4, step=10, wobble=0.2, seed=1, minlen=10)
+for gx, gy, gs in ((380, 120, 0.9), (412, 104, 0.7), (1180, 64, 0.8)):
+    polyline(0.6, [(gx - 7 * gs, gy + 1), (gx - 3 * gs, gy - 2.5 * gs), (gx, gy), (gx + 3 * gs, gy - 2.5 * gs), (gx + 7 * gs, gy + 1)])
 
-L2t = occ("L2", make_tone(0.44, 130, 420, seed=3)); R2t = occ("R2", make_tone(0.66, 130, 440, seed=4))
-hatch([L2, MEADOW], 58, 3.4, L2t, 0.3, 0.55, seed=7)
-hatch([L2, MEADOW], 130, 4.0, L2t, 0.66, 0.48, seed=8)
-hatch([R2], 122, 3.2, R2t, 0.2, 0.55, seed=9)
-hatch([R2], 52, 3.7, R2t, 0.55, 0.48, seed=10)
-hatch([R2], 160, 4.4, R2t, 0.84, 0.42, seed=11)
-clipline(1.0, L2_RIDGE, [L1]); clipline(1.0, R2_RIDGE, [R1])
-hatch([MEADOW], 0, 3.0, lambda x, y: 0.45 + (fbm(x * .06, y * .06) - .5) * .9, 0.45, 0.38, step=5, seed=12)
-polyline(0.6, MEADOW[:-2])
+# ---- far snowy ranges
+def far_tone(x, y):
+    below = y - interp_y(FAR_RIDGE, x)
+    slope = interp_y(FAR_RIDGE, x + 6) - interp_y(FAR_RIDGE, x - 6)
+    shade = 0.75 if slope < 0 else 0.4
+    snow = 1 if below > 22 + fbm(x * 0.05, 1) * 26 else 0
+    return shade * (0.5 + snow * 0.5) + (fbm(x * .03, y * .03) - .5) * .3
+hatch([FAR], 68, 3.8, occ("FAR", far_tone), 0.4, 0.38, step=6, seed=2)
+clipline(0.6, FAR_RIDGE, [LEDGE, NEAR_R, WATER, OPP, MIDL])
 
-L1t = occ("L1", make_tone(0.52, 20, 520, streak_amt=0.8, seed=5)); R1t = occ("R1", make_tone(0.74, 10, 530, streak_amt=0.8, seed=6))
-hatch([L1], 66, 3.0, L1t, 0.26, 0.7, seed=13)
-hatch([L1], 138, 3.5, L1t, 0.62, 0.55, seed=14)
-hatch([L1], 100, 4.0, L1t, 0.86, 0.45, seed=15)
-hatch([R1, FALLS], 114, 2.8, R1t, 0.14, 0.75, seed=16)
-hatch([R1, FALLS], 44, 3.2, R1t, 0.48, 0.6, seed=17)
-hatch([R1, FALLS], 160, 3.8, R1t, 0.78, 0.5, seed=18)
-polyline(1.6, L1_RIDGE); polyline(1.6, R1_RIDGE)
+# ---- left middle range (behind the ledge)
+MIDLt = occ("MIDL", make_tone(0.42, 240, 440, seed=3))
+hatch([MIDL], 60, 3.6, MIDLt, 0.3, 0.45, seed=3)
+hatch([MIDL], 135, 4.4, MIDLt, 0.7, 0.4, seed=4)
+clipline(0.9, MIDL_RIDGE, [LEDGE, NEAR_R, WATER, OPP])
 
-def fissures(poly, ridge, n, x0, x1, seed, width=0.8):
+# ---- the opposite slope: gullies, two farms, waterfall
+OPPt = occ("OPP", make_tone(0.5, 110, 450, streak_amt=0.85, seed=5, streak_scale=(0.05, 0.006)))
+holes = [FARM_A, FARM_B, FALLS]
+hatch([OPP] + holes, 116, 3.3, OPPt, 0.26, 0.55, seed=5)
+hatch([OPP] + holes, 46, 3.9, OPPt, 0.6, 0.48, seed=6)
+hatch([OPP] + holes, 160, 4.5, OPPt, 0.84, 0.42, seed=7)
+clipline(1.1, OPP_RIDGE, [LEDGE, LEDGE_FACE, NEAR_R])
+def gullies(n, seed):
     rnd = random.Random(seed)
     for _ in range(n):
-        x = rnd.uniform(x0, x1)
-        y = interp_y(ridge, x) + rnd.uniform(4, 60)
-        pts = []
-        length = rnd.uniform(60, 260)
-        y_end = y + length
+        x = rnd.uniform(640, 1600); y = interp_y(OPP_RIDGE, x) + rnd.uniform(4, 30)
+        pts = []; y_end = y + rnd.uniform(60, 220)
         while y < y_end:
-            if inside((x, y), poly) and not on_path(x, y, 2): pts.append((x, y))
+            if inside((x, y), OPP) and not on_path(x, y, 2) and not any(inside((x, y), o) for o in (LEDGE, LEDGE_FACE, NEAR_R, WATER, FALLS)):
+                pts.append((x, y))
             elif pts: break
-            y += 7; x += rnd.uniform(-3, 3) + (fbm(x * .1, y * .1) - .5) * 3
-        if len(pts) > 5: polyline(width, pts)
-fissures(L1, L1_RIDGE, 22, 0, 380, 21)
-fissures(R1, R1_RIDGE, 22, 1215, 1600, 22, width=0.9)
-fissures(L2, L2_RIDGE, 10, 410, 600, 23, width=0.6)
-fissures(R2, R2_RIDGE, 10, 1030, 1190, 24, width=0.6)
+            y += 6; x += rnd.uniform(-2.5, 2.5) + (fbm(x * .1, y * .1) - .5) * 2.5
+        if len(pts) > 5: polyline(0.6, pts)
+gullies(34, 21)
+for meadow in (FARM_A, FARM_B):
+    hatch([meadow], 0, 2.8, lambda x, y: 0.45 + (fbm(x * .07, y * .07) - .5) * .9, 0.46, 0.32, step=4, seed=8)
+    polyline(0.45, meadow[:-2] if meadow is FARM_A else meadow[:-1])
+house(990, 306, 13, 5.5); house(1012, 302, 9, 4.5); house(1036, 305, 7, 3.5)
+house(1256, 382, 11, 4.5); house(1276, 379, 8, 3.8)
+half = len(FALLS) // 2
+polyline(0.5, FALLS[:half]); polyline(0.5, FALLS[half:] + [FALLS[0]])
+rnd = random.Random(40)
+for yy in range(140, 446, 6):
+    xl = interp_y([(y, x) for x, y in FALLS[half:]], yy); xr = interp_y([(y, x) for x, y in FALLS[:half]], yy)
+    if rnd.random() < 0.5: polyline(0.28, [((xl + xr) / 2 + rnd.uniform(-1, 1), yy), ((xl + xr) / 2 + rnd.uniform(-1, 1), yy + 4)])
+rnd = random.Random(31)
+for _ in range(70):  # spruces on the lower opposite slope
+    x = rnd.uniform(650, 1600); y0 = interp_y(FAR_SHORE, x); y = y0 - rnd.uniform(4, 60)
+    if inside((x, y), OPP) and not on_path(x, y, 3) and not any(inside((x, y), o) for o in (FARM_A, FARM_B, FALLS, LEDGE, LEDGE_FACE)):
+        spruce(x, y, rnd.uniform(0.35, 0.55), 0.4)
 
-# path edges: two fine lines, with a few stones along the tread
+# ---- the fjord far below: pale, shimmering, darker under the far shore
+def water_tone(x, y):
+    fs = interp_y(FAR_SHORE, x)
+    near_far_shore = max(0, 1 - (y - fs) / 22)
+    return 0.32 + near_far_shore * 0.5 + (fbm(x * 0.02, y * 0.3) - 0.5) * 0.9
+hatch([WATER], 0, 3.0, occ("WATER", water_tone), 0.36, 0.4, step=6, wobble=0.3, seed=9, minlen=4)
+clipline(0.8, FAR_SHORE, [LEDGE, LEDGE_FACE]); clipline(0.8, NEAR_SHORE, [LEDGE, LEDGE_FACE])
+for gx, gy, gs in ((820, 432, 0.7), (858, 446, 0.55), (1310, 486, 0.6)):  # gulls below you
+    polyline(0.55, [(gx - 7 * gs, gy + 1), (gx - 3 * gs, gy - 2.5 * gs), (gx, gy), (gx + 3 * gs, gy - 2.5 * gs), (gx + 7 * gs, gy + 1)])
+
+# ---- the near slope falling away beneath you: dark spruce forest
+NEARt = occ("NEAR_R", make_tone(0.42, 420, 600, streak_amt=0.5, seed=10))
+hatch([NEAR_R], 150, 3.0, NEARt, 0.22, 0.6, seed=10)
+hatch([NEAR_R], 70, 3.5, NEARt, 0.55, 0.5, seed=11)
+hatch([NEAR_R], 110, 4.0, NEARt, 0.8, 0.45, seed=19)
+rnd = random.Random(33)
+for _ in range(120):
+    x = rnd.uniform(620, 1610); y0 = interp_y(NEAR_SHORE, x); y = y0 + rnd.uniform(12, 140)
+    if y < 606 and not inside((x, y), LEDGE) and not inside((x, y), LEDGE_FACE):
+        s = 0.6 + (y - y0) / 60
+        spruce(x, y, s * rnd.uniform(0.8, 1.2), 0.5 + s * 0.12)
+
+# ---- the ledge you stand on
+LEDGEt = occ("LEDGE", lambda x, y: 0.3 + (fbm(x * 0.012, y * 0.03) - 0.5) * 0.9 + max(0, (x - 420) / 400))
+hatch([LEDGE], 8, 3.6, LEDGEt, 0.34, 0.55, step=8, wobble=0.8, seed=12)
+hatch([LEDGE], 160, 4.4, LEDGEt, 0.7, 0.45, step=8, seed=13)
+FACEt = occ("FACE", lambda x, y: 0.9)
+hatch([LEDGE_FACE], 96, 2.4, FACEt, 0.2, 0.8, seed=14)
+hatch([LEDGE_FACE], 30, 2.8, FACEt, 0.2, 0.6, seed=15)
+polyline(2.2, LEDGE_TOP); polyline(1.8, [(600, 516), (612, 540), (606, 610)])
+polyline(1.2, [(600, 516), (640, 530), (668, 562), (680, 610)])
+rnd = random.Random(60)
+for _ in range(16):  # cracks in the slab
+    x = rnd.uniform(20, 560); y = interp_y(LEDGE_TOP, x) + rnd.uniform(14, 120)
+    pts = [(x, y)]
+    for _ in range(rnd.randint(4, 9)):
+        x += rnd.uniform(6, 14); y += rnd.uniform(-3, 4)
+        if not inside((x, y), LEDGE) or on_path(x, y, 2): break
+        pts.append((x, y))
+    if len(pts) > 2: polyline(0.8, pts)
+for _ in range(40):  # tufts of grass
+    x = rnd.uniform(10, 560); y = interp_y(LEDGE_TOP, x) + rnd.uniform(6, 140)
+    if inside((x, y), LEDGE) and not on_path(x, y, 3):
+        for dx in (-2, 0, 2):
+            polyline(0.5, [(x + dx, y), (x + dx * 1.8 + rnd.uniform(-1, 1), y - rnd.uniform(4, 8))])
+def cairn(x, y):  # stacked stones near the edge
+    for i, (w, h) in enumerate(((14, 6), (11, 5), (8, 4.5), (5, 3.5))):
+        cy = y - sum(hh for _, hh in ((14, 6), (11, 5), (8, 4.5), (5, 3.5))[:i]) - h / 2
+        pts = [(x + math.cos(a) * w / 2, cy + math.sin(a) * h / 2) for a in [k * math.pi / 8 for k in range(17)]]
+        polyline(0.8, pts)
+        polyline(0.4, [(x - w / 4, cy + h / 4), (x + w / 4, cy + h / 4)])
+cairn(470, 470)
+
+# ---- path edges
 rnd = random.Random(55)
 for pts, ws, _, occl in PATHS:
     left, right = [], []
@@ -290,110 +354,13 @@ for pts, ws, _, occl in PATHS:
         dx, dy = bx - ax, by - ay; L = math.hypot(dx, dy) or 1
         nx, ny = -dy / L, dx / L
         left.append((x + nx * w / 2, y + ny * w / 2)); right.append((x - nx * w / 2, y - ny * w / 2))
-    ew = 0.45 + max(ws) * 0.05
+    ew = 0.4 + max(ws) * 0.04
     clipline(ew, left, occl, step=2); clipline(ew * 0.8, right, occl, step=2)
-    for i, (x, y) in list(enumerate(pts))[::5]:
+    for i, (x, y) in list(enumerate(pts))[::4]:
         w = ws[i]
-        if w > 3.5 and rnd.random() < 0.5 and not any(inside((x, y), o) for o in occl):
-            ox, oy = rnd.uniform(-w / 4, w / 4), rnd.uniform(-w / 4, w / 4)
-            polyline(0.5, [(x + ox - 0.8, y + oy), (x + ox + 0.8, y + oy)])
-
-# ------------------------------------------------------------------ waterfall (white ribbon with spray)
-half = len(FALLS) // 2
-clipline(0.55, FALLS[:half], []); clipline(0.55, FALLS[half:] + [FALLS[0]], [])
-rnd = random.Random(40)
-for yy in range(104, 448, 7):  # falling water: short broken strokes inside the ribbon
-    xl = interp_y([(y, x) for x, y in FALLS[half:]], yy); xr = interp_y([(y, x) for x, y in FALLS[:half]], yy)
-    for xx in (xl + (xr - xl) * 0.33, xl + (xr - xl) * 0.66):
-        if rnd.random() < 0.55: polyline(0.3, [(xx + rnd.uniform(-1, 1), yy), (xx + rnd.uniform(-1, 1), yy + 5)])
-for ly in (200, 240, 300):  # ledges where the fall breaks
-    xl = interp_y([(y, x) for x, y in FALLS[half:]], ly); xr = interp_y([(y, x) for x, y in FALLS[:half]], ly)
-    polyline(0.5, [(xl - 3, ly), (xl + 2, ly - 3), (xr - 2, ly - 3), (xr + 3, ly)])
-for k in range(14):
-    cx = 1322 + rnd.uniform(-18, 18); cy = 452 + rnd.uniform(-8, 3)
-    polyline(0.4, [(cx - 5, cy), (cx - 2, cy - 3 - rnd.random() * 2), (cx + 3, cy - 3), (cx + 6, cy)])
-
-# ------------------------------------------------------------------ gulls
-for gx, gy, gs in ((560, 120, 1.0), (590, 104, 0.8), (930, 140, 0.9), (1010, 96, 0.7)):
-    polyline(0.7, [(gx - 7 * gs, gy + 1), (gx - 3 * gs, gy - 2.5 * gs), (gx, gy), (gx + 3 * gs, gy - 2.5 * gs), (gx + 7 * gs, gy + 1)])
-
-# ------------------------------------------------------------------ farmstead (turf roofs)
-def house(x, y, w, h):
-    polyline(0.7, [(x, y), (x, y - h), (x + w, y - h), (x + w, y)])
-    for i in range(int(w / 2.2)):                       # timber walls
-        xx = x + 1.2 + i * 2.2
-        polyline(0.35, [(xx, y - h + 0.8), (xx, y - 0.5)])
-    peak = (x + w / 2, y - h - h * 0.85)
-    polyline(0.9, [(x - 2.5, y - h + 0.5), peak, (x + w + 2.5, y - h + 0.5)])
-    for i in range(1, 6):                                # grass on the roof
-        f = i / 6
-        a = (x - 2.5 + (peak[0] - x + 2.5) * f, y - h + 0.5 + (peak[1] - y + h - 0.5) * f)
-        b = (x + w + 2.5 - (x + w + 2.5 - peak[0]) * f, y - h + 0.5 + (peak[1] - y + h - 0.5) * f)
-        polyline(0.35, [a, b])
-    polyline(1.3, [(x + w * 0.62, y), (x + w * 0.62, y - h * 0.6)])  # door
-    polyline(0.6, [(x + w * 0.2, y - h * 0.65), (x + w * 0.35, y - h * 0.65)])  # window
-house(468, 341, 19, 8); house(496, 336, 14, 6.5); house(452, 347, 10, 5); house(526, 334, 8, 4.5)
-polyline(0.45, [(444, 352), (470, 345), (500, 342), (548, 336)])
-for i in range(16):  # fence posts
-    x = 446 + i * 7; y = interp_y([(444, 354), (548, 339)], x)
-    polyline(0.4, [(x, y), (x, y - 3)])
-
-# ------------------------------------------------------------------ spruces
-def spruce(x, y, s):
-    polyline(0.5, [(x, y), (x, y - 11 * s)])
-    for i in range(6):
-        yy = y - 1.5 * s - i * 1.65 * s; half = (6 - i) * 0.95 * s
-        polyline(0.5, [(x - half, yy + 1.4 * s), (x, yy), (x + half, yy + 1.4 * s)])
-def forest(shore, x0, x1, count, seed, depth):
-    rnd = random.Random(seed)
-    for _ in range(count):
-        x = rnd.uniform(x0, x1); y0 = interp_y(shore, x)
-        y = y0 - rnd.uniform(2, depth) * (y0 - HORIZON + 30) / 160
-        s = 0.35 + (y0 - HORIZON) / 170
-        if on_path(x, y, 4) or on_path(x, y - 8 * s, 4): continue
-        spruce(x, y, s * rnd.uniform(0.8, 1.25))
-forest(LEFT_SHORE, 250, 430, 30, 31, 40)
-forest(LEFT_SHORE, 560, 640, 18, 34, 30)
-forest(RIGHT_SHORE, 1020, 1185, 26, 32, 40)
-forest(RIGHT_SHORE, 1400, 1590, 16, 33, 30)
-
-polyline(0.9, LEFT_SHORE); polyline(0.9, RIGHT_SHORE)
-
-# ------------------------------------------------------------------ water
-def shore_at(x):
-    if x < 690: return interp_y(LEFT_SHORE, x)
-    if x > 910: return interp_y(RIGHT_SHORE, x)
-    return HORIZON + 2
-WATER = [(-10, 524), (200, 455), (380, 405), (520, 372), (620, 352), (690, 343), (910, 343), (980, 352), (1080, 375),
-         (1220, 410), (1400, 460), (1610, 532), (1610, 610), (-10, 610)]
-REFL = {"L1": .55, "R1": .8, "L2": .45, "R2": .65, "L3": .35, "R3": .45, "FAR": .2}
-def reflection(x, y):
-    ys = shore_at(x)
-    my = ys - (y - ys) * 1.0
-    for name, p in WALLS:
-        if inside((x, my), p): return REFL[name]
-    return 0.0
-def water_pass(start_gap, threshold_fn, width_fn, seed):
-    y = HORIZON + 2.0; gap = start_gap; k = 0
-    while y < H + 5:
-        wob = 0.4
-        for xa, xb in spans([WATER], 0, y):
-            cur = []; x = xa
-            while x <= xb:
-                yy = y + (vnoise(x * 0.04 + seed, k * 0.5) - 0.5) * wob
-                if threshold_fn(x, y, k): cur.append((x, yy))
-                else:
-                    if len(cur) >= 2: polyline(width_fn(y), cur)
-                    cur = []
-                x += 6
-            if len(cur) >= 2: polyline(width_fn(y), cur)
-        y += gap; gap = min(gap * 1.05, 10); k += 1
-# base ripples everywhere, broken
-water_pass(1.7, lambda x, y, k: fbm(x * 0.015 + k * 0.37, y * 0.3) > 0.42 - reflection(x, y) * 0.5,
-           lambda y: 0.4 + (y - HORIZON) / 650, 1)
-# extra lines in reflections (darker)
-water_pass(2.4, lambda x, y, k: reflection(x, y) > 0.3 and fbm(x * 0.02, y * 0.2 + 9) < reflection(x, y) + 0.15,
-           lambda y: 0.45 + (y - HORIZON) / 700, 2)
+        if w > 5 and rnd.random() < 0.6:  # stones on the tread
+            ox, oy = rnd.uniform(-w / 3, w / 3), rnd.uniform(-w / 4, w / 4); r = 0.6 + w * 0.06
+            polyline(0.5, [(x + ox - r, y + oy), (x + ox, y + oy - r * 0.6), (x + ox + r, y + oy), (x + ox, y + oy + r * 0.5), (x + ox - r, y + oy)])
 
 # ------------------------------------------------------------------ output
 def fmt(v): return str(int(round(v)))
