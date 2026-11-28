@@ -74,11 +74,12 @@
 </head>
 
 <body>
-	<div style="margin-left: auto; margin-right: auto; max-width: 42rem; padding: 2.25rem 1.125rem 0rem;">
+	<div id="page" style="margin-left: auto; margin-right: auto; max-width: 42rem; padding: 2.25rem 1.125rem 0rem;">
 		{{ partial "header" . }}
 		{{ block "main" . }}{{ end }}
 		{{ partial "footer" . }}
 	</div>
+	{{ partial "ink.html" . }}
 </body>
 
 {{ "<!-- Page Built: " | safeHTML }}{{ time.Now | time.Format .Site.Params.dateFormat.iso }} {{ "-->" | safeHTML }}
