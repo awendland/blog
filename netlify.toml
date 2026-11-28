@@ -1,12 +1,9 @@
 [build]
-  # Create public/ first: on a fresh checkout Hugo 0.121 can race writing
-  # content files (e.g. public/LICENSE) before it creates the folder, failing
-  # roughly half of clean builds.
-  command = "mkdir -p public && hugo"
+  command = "hugo"
   publish = "public"
 
 [build.environment]
-  HUGO_VERSION = "0.121.2"
+  HUGO_VERSION = "0.170.1"
 
 # Fingerprinted art (the filename changes whenever the content does), so browsers
 # can keep it forever without re-checking.
