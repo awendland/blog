@@ -55,7 +55,7 @@ _Optional._ Relative path to image file to use as feature image. Currently unuse
 
 #### Note `order`
 
-**Required.** Integer specifying where in the list this particular note should occur (since sorting by date isn't appropriate like for posts). Lower numbers come first. See `components/long-term-notes-snippet.js`.
+**Required.** Integer specifying where in the list this particular note should occur (since sorting by date isn't appropriate like for posts). Lower numbers come first. Currently unused: no Hugo layout lists notes (the ordering was used by the old Gatsby site).
 
 #### Note `lastmod`
 

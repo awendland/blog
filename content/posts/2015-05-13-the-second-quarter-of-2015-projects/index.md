@@ -8,7 +8,7 @@ redirect_from:
   - /2015/the-second-quarter-of-2015-projects/
 ---
 
-Following the spirit of [The Second Quarter of 2015: Items](../../2015/the-second-quarter-of-2015-projects/), I'm going to also post an infrequent summary of the projects that I have been working on and other transgressions that have occurred as of late.
+Following the spirit of [The Second Quarter of 2015: Items](/2015-05-13-the-second-quarter-of-2015-items/), I'm going to also post an infrequent summary of the projects that I have been working on and other transgressions that have occurred as of late.
 
 <!--
 For my future reference, here's the expected format:

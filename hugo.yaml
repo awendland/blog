@@ -17,8 +17,6 @@ outputFormats:
     mediaType: "application/rss+xml"
     baseName: "rss.xml"
 
-# TODO: change page titles (in browser tab UI) to be the post titles
-
 markup:
   goldmark:
     renderer:

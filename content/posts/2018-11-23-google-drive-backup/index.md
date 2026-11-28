@@ -14,7 +14,7 @@ However, I am a little paranoid against data loss, so I went looking for an easy
 
 ## Ideas: SaaS?
 
-We evaluated the existing playing field, looking at companies like [Backupify](https://www.backify.com), [Spinbackup](www.spinbackup.com), [Spanning Backup](https://spanning.com/products/google-apps-backup/), and several more, but many of them were focused on solving an adjacent problem—retaining old versions of files and making sure employees couldn’t delete sensitive data—which Google already solves with a first-party solution called [Vault](https://gsuite.google.com/products/vault/). Additionally, many of these services seemed overly complex and appeared unreliable. Plus, they didn’t let you control where your data was backed up to. Fortunately, I found a pretty easy to use solution that was reliable and gave us confidence in the data backups.
+We evaluated the existing playing field, looking at companies like [Backupify](https://www.backupify.com), [Spinbackup](https://spinbackup.com), [Spanning Backup](https://spanning.com/products/google-apps-backup/), and several more, but many of them were focused on solving an adjacent problem—retaining old versions of files and making sure employees couldn’t delete sensitive data—which Google already solves with a first-party solution called [Vault](https://gsuite.google.com/products/vault/). Additionally, many of these services seemed overly complex and appeared unreliable. Plus, they didn’t let you control where your data was backed up to. Fortunately, I found a pretty easy to use solution that was reliable and gave us confidence in the data backups.
 
 ## Solution: rclone
 
