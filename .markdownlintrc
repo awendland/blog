@@ -1,4 +1,0 @@
-default: true
-MD013: false # Line length
-MD026: false # No trailing punctuation in heading
-MD033: false # No inline HTML

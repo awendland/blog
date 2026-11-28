@@ -1,0 +1,8 @@
+# Markdown lint config for rumdl (https://rumdl.dev). Blog posts are left as written.
+[global]
+disable = [
+  "MD013", # line length
+  "MD026", # trailing punctuation in heading
+  "MD033", # inline HTML
+]
+exclude = ["content/**"]

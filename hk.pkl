@@ -39,10 +39,9 @@ steps {
 
   ["shellcheck"] = Builtins.shellcheck
 
-  ["markdown-lint"] = (Builtins.markdown_lint) {
+  // Config in .rumdl.toml
+  ["markdown-lint"] = (Builtins.rumdl) {
     exclude = "content/**"
-    check = "markdownlint --config .markdownlintrc {{files}}"
-    fix = "markdownlint --config .markdownlintrc --fix {{files}}"
   }
 
   // Deno scripts: lint, format, and type check (config in scripts/deno.json)
