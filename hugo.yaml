@@ -15,7 +15,7 @@ disableKinds:
 outputFormats:
   RSS:
     mediaType: "application/rss+xml"
-    baseName: "rss.xml"
+    baseName: "rss"  # Hugo adds the .xml extension -> /rss.xml
 
 markup:
   goldmark:

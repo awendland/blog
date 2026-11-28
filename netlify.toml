@@ -12,6 +12,12 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# The feed used to be published at /rss.xml.xml; keep existing subscribers working.
+[[redirects]]
+  from = "/rss.xml.xml"
+  to = "/rss.xml"
+  status = 301
+
 # Temporary redirects from old /notes/ paths to blog posts
 [[redirects]]
   from = "/healthcare/"
