@@ -1,10 +1,11 @@
 """Engraving-style fjord footer, generated as SVG pen lines (stdlib only).
 
-View: high on a cliff edge. A path wends across the bare rock ledge you stand
-on to a cairn at the drop; far below, the fjord winds away; across it, a great
-slope with two turf-roofed farms, a waterfall, and a path along the far shore
-that switchbacks up to the ridge. Tone = hatch density + cross-hatch layers,
-lighter with distance.
+View: from a meadow sloping down to the fjord, framed by wooded knolls. Paths
+wend everywhere: a trail forks at a cairn (to a boathouse and jetty, along the
+hillside, up into the trees), a path follows the shore, and across the water
+paths run along the far shore, past two turf-roofed farms, up to the ridge and
+beside a waterfall. Tone = hatch density + cross-hatch layers, lighter with
+distance.
 
 Usage: mise run footer:generate  (or: python3 scripts/fjord-footer.py static/footer-fjord.svg)
 Standard library only; output is deterministic (fixed seeds).
@@ -126,11 +127,12 @@ def ridge_shadow_side(ridge, x, dx=6):
     """+1 where the ridge falls away to the right (face turned from a right-hand sun)... used for snow/shade."""
     return interp_y(ridge, x + dx) - interp_y(ridge, x - dx)
 
-# ------------------------------------------------------------------ scene: high on a cliff edge
-# You stand on a bare rock ledge (bottom left); a path wends from your feet to
-# the edge. Far below, the fjord is a ribbon of water; across it a great slope
-# with two turf-roofed farms, a waterfall, and a path that follows the far
-# shore and switchbacks up to the ridge. Snowy ranges recede behind.
+# ------------------------------------------------------------------ scene: a meadow above the fjord
+# You stand on a hillside meadow that slopes down to the water. A trail forks at
+# a cairn: down to a boathouse (naust) and jetty, along the hillside, and up
+# out of the frame; a path follows the shore. Across the water, a great slope
+# with two turf-roofed farms, a waterfall, and paths along the far shore and
+# up to the ridge; snowy ranges recede behind.
 
 # ---- helpers: paths, houses, spruces
 def chaikin(pts, n=3):
@@ -152,8 +154,8 @@ def add_path(pts, w0, w1, occluders=()):
     xs = [x for x, _ in sm]; ys = [y for _, y in sm]; wm = max(w0, w1)
     PATHS.append((sm, ws, (min(xs) - wm, min(ys) - wm, max(xs) + wm, max(ys) + wm), list(occluders)))
 def on_path(x, y, pad=0.0):
-    for pts, ws, (x0, y0, x1, y1), _ in PATHS:
-        if x0 <= x <= x1 and y0 <= y <= y1:
+    for pts, ws, (x0, y0, x1, y1), occl in PATHS:
+        if x0 <= x <= x1 and y0 <= y <= y1 and not any(inside((x, y), o) for o in occl):
             for i, (a, b) in enumerate(zip(pts, pts[1:])):
                 if dist_seg((x, y), a, b) <= ws[i] / 2 + pad: return True
     return False
@@ -183,39 +185,50 @@ FAR_RIDGE = roughen([(-10, 240), (80, 222), (160, 236), (250, 196), (330, 214), 
                      (660, 198), (740, 176), (820, 204), (900, 186), (990, 214), (1080, 196), (1160, 222), (1260, 200),
                      (1350, 226), (1450, 204), (1540, 230), (1610, 216)], 5, 1)
 FAR = FAR_RIDGE + [(1610, 380), (-10, 380)]
+FAR_SHORE = roughen([(-10, 416), (150, 410), (300, 404), (450, 398), (560, 396), (640, 392), (720, 398), (800, 408),
+                     (880, 412), (960, 404), (1040, 410), (1120, 420), (1200, 428), (1300, 432), (1400, 440), (1500, 448),
+                     (1610, 452)], 3, 11)
 MIDL_RIDGE = roughen([(-10, 300), (60, 276), (140, 288), (220, 250), (300, 270), (380, 234), (460, 262), (540, 244),
-                      (620, 282), (690, 330), (720, 400)], 6, 2)
-MIDL = MIDL_RIDGE + [(560, 402), (-10, 450)]
+                      (620, 282), (690, 330), (730, 398)], 6, 2)
+MIDL = MIDL_RIDGE + list(reversed([p for p in FAR_SHORE if p[0] <= 730]))
 OPP_RIDGE = roughen([(600, 332), (660, 302), (720, 268), (780, 226), (850, 188), (910, 160), (980, 140), (1050, 120),
                      (1120, 104), (1180, 116), (1240, 100), (1310, 124), (1380, 140), (1450, 130), (1530, 160),
                      (1610, 176)], 7, 3)
-FAR_SHORE = roughen([(560, 396), (640, 392), (720, 398), (800, 410), (880, 414), (960, 406), (1040, 412), (1120, 426),
-                     (1200, 434), (1300, 438), (1400, 446), (1500, 456), (1610, 462)], 3, 11)
-OPP = OPP_RIDGE + list(reversed(FAR_SHORE))
-NEAR_SHORE = roughen([(600, 404), (700, 424), (780, 446), (860, 452), (940, 444), (1020, 456), (1100, 478), (1180, 488),
-                      (1260, 484), (1340, 496), (1440, 516), (1530, 526), (1610, 530)], 4, 12)
+OPP = OPP_RIDGE + list(reversed([p for p in FAR_SHORE if p[0] >= 590]))
+NEAR_SHORE = roughen([(-10, 474), (120, 470), (260, 478), (380, 490), (440, 494), (480, 494), (540, 486), (640, 482),
+                      (760, 488), (880, 500), (1000, 506), (1120, 500), (1240, 510), (1380, 522), (1500, 530),
+                      (1610, 534)], 3, 12)
 WATER = FAR_SHORE + list(reversed(NEAR_SHORE))
-NEAR_R = NEAR_SHORE + [(1610, 610), (-10, 610), (-10, 470), (300, 440), (560, 404)]
-LEDGE_TOP = roughen([(-10, 430), (120, 437), (260, 449), (400, 467), (520, 489), (600, 516)], 4, 4)
-LEDGE = LEDGE_TOP + [(612, 540), (606, 610), (-10, 610)]
-LEDGE_FACE = [(600, 516), (640, 530), (668, 562), (680, 610), (606, 610), (612, 540)]
+FG = NEAR_SHORE + [(1610, 610), (-10, 610)]
+KL_TOP = roughen([(-10, 418), (28, 404), (58, 412), (92, 432), (118, 428), (148, 452), (168, 478), (196, 490), (214, 516),
+                  (236, 556), (244, 612)], 8, 13)
+KL = KL_TOP + [(-10, 612)]
+KR_TOP = roughen([(1612, 438), (1576, 430), (1548, 442), (1520, 440), (1494, 466), (1470, 476), (1448, 508), (1430, 530),
+                  (1420, 570), (1416, 612)], 8, 14)
+KR = KR_TOP + [(1612, 612)]
 
 FARM_A = roughen([(958, 314), (986, 298), (1036, 294), (1062, 306)], 2, 8) + [(1034, 320), (976, 322)]
 FARM_B = roughen([(1222, 386), (1248, 372), (1290, 371), (1304, 384)], 2, 9) + [(1272, 393)]
-FALLS = [(1444, 134), (1450, 134), (1446, 220), (1438, 300), (1430, 380), (1428, 448), (1420, 448), (1422, 380),
+FALLS = [(1444, 134), (1450, 134), (1446, 220), (1438, 300), (1430, 380), (1428, 440), (1420, 440), (1422, 380),
          (1430, 300), (1438, 220)]
 
 # ---- paths (wending)
-add_path([(24, 610), (60, 584), (140, 566), (196, 546), (172, 520), (226, 502), (318, 492), (380, 482), (440, 478),
-          (506, 488)], 22, 7)                                                  # your path, to the edge
-add_path([(640, 386), (820, 398), (1000, 410), (1236, 424)], 1.4, 2.6)          # along the far shore
-add_path([(1236, 424), (1210, 410), (1262, 396), (1252, 382), (1200, 366), (1140, 350), (1100, 334), (1060, 318),
+add_path([(740, 614), (716, 596), (726, 574), (690, 560), (650, 552)], 28, 16)            # the trail at your feet...
+add_path([(650, 552), (612, 544), (590, 528), (548, 522), (528, 510), (500, 502), (482, 497)], 15, 6)  # ...to the boathouse
+add_path([(650, 552), (720, 546), (790, 532), (860, 540), (940, 552), (1020, 546), (1100, 552), (1180, 566),
+          (1260, 562), (1340, 574), (1430, 590), (1520, 604)], 13, 18, [KR])                # ...along the hillside
+add_path([(650, 552), (580, 562), (500, 576), (420, 570), (350, 552), (290, 540), (240, 526), (190, 520)], 13, 11, [KL])  # ...up left
+add_path([(468, 499), (420, 503), (360, 498), (300, 492), (240, 490), (180, 486), (120, 482)], 5, 6, [KL])  # along the shore
+add_path([(640, 386), (820, 398), (1000, 404), (1236, 422)], 1.4, 2.4)                    # along the far shore
+add_path([(1236, 422), (1210, 410), (1262, 396), (1252, 382), (1200, 366), (1140, 350), (1100, 334), (1060, 318),
           (1032, 306), (1062, 288), (1110, 272), (1072, 252), (1122, 234), (1082, 212), (1132, 192), (1096, 172),
-          (1136, 152), (1110, 130), (1120, 108)], 3.8, 1.8)                       # up past both farms to the ridge
+          (1136, 152), (1110, 130), (1120, 108)], 3.8, 1.8)                                # past both farms to the ridge
+add_path([(1290, 378), (1340, 352), (1320, 322), (1380, 292), (1352, 262), (1402, 232), (1380, 202), (1416, 172),
+          (1408, 146)], 3, 1.6)                                                            # up beside the waterfall
+add_path([(40, 412), (110, 384), (92, 356), (156, 326), (138, 300), (198, 274), (226, 256)], 2.2, 1.2)  # over the saddle
 
-NEARER = {"SKY": [LEDGE, LEDGE_FACE, NEAR_R, WATER, OPP, MIDL, FAR], "FAR": [LEDGE, LEDGE_FACE, NEAR_R, WATER, OPP, MIDL],
-          "MIDL": [LEDGE, LEDGE_FACE, NEAR_R, WATER, OPP], "OPP": [LEDGE, LEDGE_FACE, NEAR_R, WATER],
-          "WATER": [LEDGE, LEDGE_FACE, NEAR_R], "NEAR_R": [LEDGE, LEDGE_FACE], "LEDGE": [], "FACE": [LEDGE]}
+NEARER = {"SKY": [KL, KR, FG, WATER, OPP, MIDL, FAR], "FAR": [KL, KR, FG, WATER, OPP, MIDL], "MIDL": [KL, KR, FG, WATER, OPP],
+          "OPP": [KL, KR, FG, WATER], "WATER": [KL, KR, FG], "FG": [KL, KR], "K": []}
 def occ(level, tone):
     def t(x, y):
         if on_path(x, y): return -9
@@ -247,13 +260,13 @@ def far_tone(x, y):
     snow = 1 if below > 22 + fbm(x * 0.05, 1) * 26 else 0
     return shade * (0.5 + snow * 0.5) + (fbm(x * .03, y * .03) - .5) * .3
 hatch([FAR], 68, 3.8, occ("FAR", far_tone), 0.4, 0.38, step=6, seed=2)
-clipline(0.6, FAR_RIDGE, [LEDGE, NEAR_R, WATER, OPP, MIDL])
+clipline(0.6, FAR_RIDGE, [FG, WATER, OPP, MIDL])
 
-# ---- left middle range (behind the ledge)
+# ---- left middle range, across the water
 MIDLt = occ("MIDL", make_tone(0.42, 240, 440, seed=3))
 hatch([MIDL], 60, 3.6, MIDLt, 0.3, 0.45, seed=3)
 hatch([MIDL], 135, 4.4, MIDLt, 0.7, 0.4, seed=4)
-clipline(0.9, MIDL_RIDGE, [LEDGE, NEAR_R, WATER, OPP])
+clipline(0.9, MIDL_RIDGE, [FG, WATER, OPP])
 
 # ---- the opposite slope: gullies, two farms, waterfall
 OPPt = occ("OPP", make_tone(0.5, 110, 450, streak_amt=0.85, seed=5, streak_scale=(0.05, 0.006)))
@@ -261,14 +274,14 @@ holes = [FARM_A, FARM_B, FALLS]
 hatch([OPP] + holes, 116, 3.3, OPPt, 0.26, 0.55, seed=5)
 hatch([OPP] + holes, 46, 3.9, OPPt, 0.6, 0.48, seed=6)
 hatch([OPP] + holes, 160, 4.5, OPPt, 0.84, 0.42, seed=7)
-clipline(1.1, OPP_RIDGE, [LEDGE, LEDGE_FACE, NEAR_R])
+clipline(1.1, OPP_RIDGE, [FG])
 def gullies(n, seed):
     rnd = random.Random(seed)
     for _ in range(n):
         x = rnd.uniform(640, 1600); y = interp_y(OPP_RIDGE, x) + rnd.uniform(4, 30)
         pts = []; y_end = y + rnd.uniform(60, 220)
         while y < y_end:
-            if inside((x, y), OPP) and not on_path(x, y, 2) and not any(inside((x, y), o) for o in (LEDGE, LEDGE_FACE, NEAR_R, WATER, FALLS)):
+            if inside((x, y), OPP) and not on_path(x, y, 2) and not any(inside((x, y), o) for o in (FG, WATER, FALLS)):
                 pts.append((x, y))
             elif pts: break
             y += 6; x += rnd.uniform(-2.5, 2.5) + (fbm(x * .1, y * .1) - .5) * 2.5
@@ -288,61 +301,110 @@ for yy in range(140, 446, 6):
 rnd = random.Random(31)
 for _ in range(70):  # spruces on the lower opposite slope
     x = rnd.uniform(650, 1600); y0 = interp_y(FAR_SHORE, x); y = y0 - rnd.uniform(4, 60)
-    if inside((x, y), OPP) and not on_path(x, y, 3) and not any(inside((x, y), o) for o in (FARM_A, FARM_B, FALLS, LEDGE, LEDGE_FACE)):
+    if inside((x, y), OPP) and not on_path(x, y, 3) and not any(inside((x, y), o) for o in (FARM_A, FARM_B, FALLS, FG, WATER)):
         spruce(x, y, rnd.uniform(0.35, 0.55), 0.4)
 
-# ---- the fjord far below: pale, shimmering, darker under the far shore
+# ---- the fjord, close below: reflections of the far slopes, ripples
+def shore_y(x): return interp_y(FAR_SHORE, x)
 def water_tone(x, y):
-    fs = interp_y(FAR_SHORE, x)
-    near_far_shore = max(0, 1 - (y - fs) / 22)
-    return 0.32 + near_far_shore * 0.5 + (fbm(x * 0.02, y * 0.3) - 0.5) * 0.9
-hatch([WATER], 0, 3.0, occ("WATER", water_tone), 0.36, 0.4, step=6, wobble=0.3, seed=9, minlen=4)
-clipline(0.8, FAR_SHORE, [LEDGE, LEDGE_FACE]); clipline(0.8, NEAR_SHORE, [LEDGE, LEDGE_FACE])
-for gx, gy, gs in ((820, 432, 0.7), (858, 446, 0.55), (1310, 486, 0.6)):  # gulls below you
+    fs = shore_y(x)
+    my = fs - (y - fs) * 1.3
+    refl = 0.0
+    for name, p, v in (("OPP", OPP, 0.55), ("MIDL", MIDL, 0.45), ("FAR", FAR, 0.2)):
+        if inside((x, my), p): refl = v; break
+    return 0.18 + refl + (fbm(x * 0.018, y * 0.28) - 0.5) * 0.9
+hatch([WATER], 0, 2.4, occ("WATER", water_tone), 0.34, 0.45, step=6, wobble=0.35, seed=9, minlen=4)
+hatch([WATER], 0, 3.1, occ("WATER", lambda x, y: water_tone(x, y) - 0.25), 0.4, 0.4, step=6, wobble=0.35, seed=20, minlen=4)
+clipline(0.8, FAR_SHORE, [FG])
+for gx, gy, gs in ((700, 440, 0.8), (742, 452, 0.6), (1100, 430, 0.7)):  # gulls over the water
     polyline(0.55, [(gx - 7 * gs, gy + 1), (gx - 3 * gs, gy - 2.5 * gs), (gx, gy), (gx + 3 * gs, gy - 2.5 * gs), (gx + 7 * gs, gy + 1)])
 
-# ---- the near slope falling away beneath you: dark spruce forest
-NEARt = occ("NEAR_R", make_tone(0.42, 420, 600, streak_amt=0.5, seed=10))
-hatch([NEAR_R], 150, 3.0, NEARt, 0.22, 0.6, seed=10)
-hatch([NEAR_R], 70, 3.5, NEARt, 0.55, 0.5, seed=11)
-hatch([NEAR_R], 110, 4.0, NEARt, 0.8, 0.45, seed=19)
-rnd = random.Random(33)
-for _ in range(120):
-    x = rnd.uniform(620, 1610); y0 = interp_y(NEAR_SHORE, x); y = y0 + rnd.uniform(12, 140)
-    if y < 606 and not inside((x, y), LEDGE) and not inside((x, y), LEDGE_FACE):
-        s = 0.6 + (y - y0) / 60
-        spruce(x, y, s * rnd.uniform(0.8, 1.2), 0.5 + s * 0.12)
+# rowboat moored off the jetty, with its reflection
+def rowboat(x, y, s):
+    polyline(0.9, [(x - 16 * s, y - 3 * s), (x - 12 * s, y), (x + 12 * s, y), (x + 17 * s, y - 4 * s)])
+    polyline(0.7, [(x - 16 * s, y - 3 * s), (x + 17 * s, y - 4 * s)])
+    for k in range(-2, 3): polyline(0.35, [(x + k * 5 * s, y - 3 * s), (x + k * 5 * s, y - 0.5 * s)])
+    polyline(0.45, [(x - 14 * s, y + 3 * s), (x + 14 * s, y + 3 * s)]); polyline(0.4, [(x - 9 * s, y + 6 * s), (x + 10 * s, y + 6 * s)])
+rowboat(560, 476, 0.9)
+polyline(0.4, [(548, 474), (530, 486)])  # mooring line
+# jetty
+for xx in range(500, 548, 6): polyline(0.5, [(xx, 492 - (xx - 500) * 0.2), (xx + 3, 482 - (xx - 500) * 0.2)])
+polyline(0.7, [(498, 493), (548, 482)]); polyline(0.6, [(500, 484), (546, 474)])
+for xx in (506, 526, 544): polyline(0.6, [(xx, 490 - (xx - 500) * 0.2), (xx, 498 - (xx - 500) * 0.2)])
 
-# ---- the ledge you stand on
-LEDGEt = occ("LEDGE", lambda x, y: 0.3 + (fbm(x * 0.012, y * 0.03) - 0.5) * 0.9 + max(0, (x - 420) / 400))
-hatch([LEDGE], 8, 3.6, LEDGEt, 0.34, 0.55, step=8, wobble=0.8, seed=12)
-hatch([LEDGE], 160, 4.4, LEDGEt, 0.7, 0.45, step=8, seed=13)
-FACEt = occ("FACE", lambda x, y: 0.9)
-hatch([LEDGE_FACE], 96, 2.4, FACEt, 0.2, 0.8, seed=14)
-hatch([LEDGE_FACE], 30, 2.8, FACEt, 0.2, 0.6, seed=15)
-polyline(2.2, LEDGE_TOP); polyline(1.8, [(600, 516), (612, 540), (606, 610)])
-polyline(1.2, [(600, 516), (640, 530), (668, 562), (680, 610)])
+# ---- the meadow you stand on, sloping to the water
+def fg_tone(x, y):
+    v = (y - interp_y(NEAR_SHORE, x)) / 110
+    return 0.36 + v * 0.3 + (fbm(x * 0.015, y * 0.04) - 0.5) * 0.9
+FGt = occ("FG", fg_tone)
+hatch([FG], 6, 3.0, FGt, 0.26, 0.5, step=6, wobble=0.9, seed=12, minlen=4)
+hatch([FG], 150, 3.8, FGt, 0.62, 0.42, step=7, seed=13)
+clipline(1.2, NEAR_SHORE, [KL, KR])
 rnd = random.Random(60)
-for _ in range(16):  # cracks in the slab
-    x = rnd.uniform(20, 560); y = interp_y(LEDGE_TOP, x) + rnd.uniform(14, 120)
-    pts = [(x, y)]
-    for _ in range(rnd.randint(4, 9)):
-        x += rnd.uniform(6, 14); y += rnd.uniform(-3, 4)
-        if not inside((x, y), LEDGE) or on_path(x, y, 2): break
-        pts.append((x, y))
-    if len(pts) > 2: polyline(0.8, pts)
-for _ in range(40):  # tufts of grass
-    x = rnd.uniform(10, 560); y = interp_y(LEDGE_TOP, x) + rnd.uniform(6, 140)
-    if inside((x, y), LEDGE) and not on_path(x, y, 3):
+for _ in range(150):  # tufts of grass, larger nearer
+    x = rnd.uniform(-10, 1610); y = interp_y(NEAR_SHORE, x) + rnd.uniform(6, 116)
+    if y < 606 and not on_path(x, y, 3) and not inside((x, y), KL) and not inside((x, y), KR):
+        s = 0.5 + (y - 480) / 90
         for dx in (-2, 0, 2):
-            polyline(0.5, [(x + dx, y), (x + dx * 1.8 + rnd.uniform(-1, 1), y - rnd.uniform(4, 8))])
-def cairn(x, y):  # stacked stones near the edge
-    for i, (w, h) in enumerate(((14, 6), (11, 5), (8, 4.5), (5, 3.5))):
-        cy = y - sum(hh for _, hh in ((14, 6), (11, 5), (8, 4.5), (5, 3.5))[:i]) - h / 2
-        pts = [(x + math.cos(a) * w / 2, cy + math.sin(a) * h / 2) for a in [k * math.pi / 8 for k in range(17)]]
-        polyline(0.8, pts)
-        polyline(0.4, [(x - w / 4, cy + h / 4), (x + w / 4, cy + h / 4)])
-cairn(470, 470)
+            polyline(0.35 + s * 0.12, [(x + dx * s, y), (x + dx * 1.8 * s + rnd.uniform(-1, 1), y - rnd.uniform(4, 8) * s)])
+def boulder(x, y, r):
+    pts = [(x + math.cos(a) * r * (1 + (fbm(a, r) - .5) * .5), y - abs(math.sin(a)) * r * 0.7) for a in [k * math.pi / 10 for k in range(11)]]
+    polyline(0.9, pts)
+    for k in range(5):  # shade the right side
+        xx = x + r * 0.15 + k * r * 0.17
+        polyline(0.45, [(xx, y - r * 0.5 * (1 - k / 6)), (xx - r * 0.15, y)])
+for bx, by, br in ((300, 596, 14), (330, 602, 8), (1120, 590, 13), (1370, 600, 10), (860, 604, 8), (420, 530, 6)):
+    if not on_path(bx, by, br): boulder(bx, by, br)
+for x, y, s in ((372, 520, 0.9), (398, 524, 0.8), (1380, 548, 1.1)):
+    spruce(x, y, s, 0.5 + s * 0.15)
+def cairn(x, y):
+    sizes = ((12, 5.5), (9.5, 4.5), (7, 4), (4.5, 3))
+    for i, (w, h) in enumerate(sizes):
+        cy = y - sum(hh for _, hh in sizes[:i]) - h / 2
+        polyline(0.8, [(x + math.cos(a) * w / 2, cy + math.sin(a) * h / 2) for a in [k * math.pi / 8 for k in range(17)]])
+cairn(676, 544)
+def naust(x, y):  # boathouse: gable to the water, tall door
+    w, h = 26, 11
+    polyline(0.8, [(x, y), (x, y - h), (x + w, y - h), (x + w, y)])
+    for i in range(int(w / 2.4)): polyline(0.35, [(x + 1.2 + i * 2.4, y - h + 0.6), (x + 1.2 + i * 2.4, y - 0.4)])
+    peak = (x + w / 2, y - h - 12)
+    polyline(1.0, [(x - 3, y - h + 0.5), peak, (x + w + 3, y - h + 0.5)])
+    for i in range(1, 6):
+        f = i / 6
+        polyline(0.35, [(x - 3 + (peak[0] - x + 3) * f, y - h + 0.5 + (peak[1] - y + h - 0.5) * f),
+                        (x + w + 3 - (x + w + 3 - peak[0]) * f, y - h + 0.5 + (peak[1] - y + h - 0.5) * f)])
+    polyline(2.2, [(x + w / 2 - 4, y), (x + w / 2 - 4, y - h + 2)]); polyline(2.2, [(x + w / 2 + 4, y), (x + w / 2 + 4, y - h + 2)])
+    polyline(0.6, [(x + w / 2 - 6, y - h + 1.5), (x + w / 2 + 6, y - h + 1.5)])
+naust(452, 497)
+
+# ---- dark wooded knolls framing the view
+Kt = occ("K", lambda x, y: 0.66 + (fbm(x * 0.02, y * 0.02) - 0.5) * 0.8 + (fbm(x * 0.06, y * 0.006) - 0.5) * 0.5)
+for poly in (KL, KR):
+    hatch([poly], 120 if poly is KL else 60, 2.6, Kt, 0.2, 0.7, seed=30)
+    hatch([poly], 30 if poly is KL else 150, 3.0, Kt, 0.55, 0.55, seed=31)
+    hatch([poly], 90, 3.6, Kt, 0.85, 0.45, seed=32)
+polyline(1.6, KL_TOP); polyline(1.6, KR_TOP)
+def tall_spruce(x, y, s):
+    """A big foreground spruce: a dense hatched silhouette of drooping tiers, darker on the shadow side."""
+    h = 34 * s; tiers = 9
+    right, left = [], []
+    for i in range(tiers):
+        f = i / tiers
+        yy = y - h * 0.1 - f * h * 0.9; half = (1 - f) * 10 * s + 1.2; droop = 3.0 * s * (1 - f * 0.5)
+        right += [(x + half * 0.35, yy - 1.0 * s), (x + half, yy + droop)]
+        left += [(x - half * 0.35, yy - 1.0 * s), (x - half, yy + droop)]
+    sil = [(x + 1.2 * s, y)] + right + [(x, y - h)] + list(reversed(left)) + [(x - 1.2 * s, y)]
+    hatch([sil], 62, 1.5 + 0.12 * s, lambda px, py: 1, 0, 0.45 + s * 0.05, step=3, wobble=0.3, seed=int(x), minlen=1)
+    hatch([sil], 150, 1.9 + 0.12 * s, lambda px, py: 1 if px > x - 1 else 0, 0.5, 0.4 + s * 0.04, step=3, wobble=0.3, seed=int(y), minlen=1)
+    polyline(0.6 + s * 0.12, sil)
+    polyline(0.8 + s * 0.2, [(x, y), (x, y - h * 0.15)])
+rnd = random.Random(70)
+for x, y, s in ((24, 470, 3.6), (64, 470, 4.8), (106, 488, 3.2), (150, 512, 2.6), (40, 560, 2.2), (190, 560, 1.8)):
+    tall_spruce(x, y, s * rnd.uniform(0.95, 1.05))
+for x, y, s in ((1590, 500, 4.6), (1548, 490, 3.4), (1508, 512, 2.8), (1470, 540, 2.0), (1572, 590, 2.4)):
+    tall_spruce(x, y, s * rnd.uniform(0.95, 1.05))
+for bx, by, br in ((214, 600, 18), (1440, 606, 14)):
+    boulder(bx, by, br)
 
 # ---- path edges
 rnd = random.Random(55)
