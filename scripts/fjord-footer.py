@@ -95,7 +95,11 @@ def hatch(polys, angle_deg, spacing, tone, threshold, width, step=9, wobble=0.5,
                 xx = min(x, xb)
                 yy = y + (vnoise(xx * 0.025 + seed * 3.1, k * 0.61) - 0.5) * 2 * wobble
                 px, py = xx * ca - yy * sa, xx * sa + yy * ca
-                if tone(px, py) > threshold:
+                mid_ok = True
+                if cur:
+                    mx, my = (cur[-1][0] + px) / 2, (cur[-1][1] + py) / 2
+                    mid_ok = tone(mx, my) > threshold
+                if tone(px, py) > threshold and mid_ok:
                     cur.append((px, py))
                 else:
                     if len(cur) >= 2 and math.dist(cur[0], cur[-1]) >= minlen: emit(width, cur)
@@ -152,10 +156,50 @@ FALLS = [(1350, 98), (1356, 98), (1354, 150), (1349, 200), (1348, 240), (1341, 3
 MEADOW = roughen([(430, 352), (452, 336), (486, 326), (522, 324), (556, 336)], 2, 9) + [(540, 356), (470, 368)]
 
 WALLS = [("L1", L1), ("L2", L2), ("L3", L3), ("R1", R1), ("R2", R2), ("R3", R3), ("FAR", FAR)]
+# ------------------------------------------------------------------ paths (wending)
+def chaikin(pts, n=3):
+    for _ in range(n):
+        out = [pts[0]]
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            out += [(0.75 * x1 + 0.25 * x2, 0.75 * y1 + 0.25 * y2), (0.25 * x1 + 0.75 * x2, 0.25 * y1 + 0.75 * y2)]
+        out.append(pts[-1]); pts = out
+    return pts
+def dist_seg(p, a, b):
+    (px, py), (ax, ay), (bx, by) = p, a, b
+    dx, dy = bx - ax, by - ay; L = dx * dx + dy * dy
+    t = 0 if L == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / L))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+PATHS = []  # (smoothed centreline, per-point widths, bbox, occluders)
+def add_path(pts, w0, w1, occluders=()):
+    sm = chaikin(pts)
+    n = len(sm)
+    ws = [w0 + (w1 - w0) * i / max(1, n - 1) for i in range(n)]
+    xs = [x for x, _ in sm]; ys = [y for _, y in sm]; wm = max(w0, w1)
+    PATHS.append((sm, ws, (min(xs) - wm, min(ys) - wm, max(xs) + wm, max(ys) + wm), list(occluders)))
+def on_path(x, y, pad=0.0):
+    for pts, ws, (x0, y0, x1, y1), _ in PATHS:
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            for i, (a, b) in enumerate(zip(pts, pts[1:])):
+                if dist_seg((x, y), a, b) <= ws[i] / 2 + pad: return True
+    return False
+
+# along the shore at the foot of the near cliff, past the farm, toward the far end
+add_path([(0, 500), (60, 488), (110, 468), (160, 460), (210, 438), (262, 430), (310, 412), (352, 404), (392, 393),
+          (420, 378), (446, 364), (490, 366), (540, 360), (584, 352), (624, 345), (660, 341), (690, 339)], 8, 1.2)
+# from the farm, winding up to the ridge
+add_path([(512, 330), (482, 314), (470, 292), (498, 268), (520, 242), (502, 216), (472, 198), (462, 174), (470, 154)], 4.2, 2.0, [L1])
+# switchbacks traversing the shadowed cliff, right of the waterfall
+add_path([(1452, 466), (1420, 440), (1384, 410), (1392, 396), (1440, 380), (1488, 360), (1494, 346), (1450, 322),
+          (1404, 296), (1410, 282), (1460, 262), (1512, 236), (1516, 222), (1472, 196), (1440, 170), (1450, 158),
+          (1500, 136), (1540, 108), (1536, 92), (1508, 64), (1500, 40)], 6, 2.2)
+# through the spruces on the right shore
+add_path([(1088, 372), (1128, 362), (1112, 340), (1146, 322), (1132, 300), (1160, 280), (1150, 262)], 2.6, 1.5, [R1])
+
 NEARER = {"SKY": [L1, R1, L2, R2, L3, R3, FAR], "FAR": [L1, R1, L2, R2, L3, R3], "L3": [L1, L2], "R3": [R1, R2],
           "L2": [L1], "R2": [R1], "L1": [], "R1": []}
 def occ(level, tone):
     def t(x, y):
+        if on_path(x, y): return -9
         for p in NEARER[level]:
             if inside((x, y), p): return -9
         return tone(x, y)
@@ -209,7 +253,7 @@ clipline(1.0, L2_RIDGE, [L1]); clipline(1.0, R2_RIDGE, [R1])
 hatch([MEADOW], 0, 3.0, lambda x, y: 0.45 + (fbm(x * .06, y * .06) - .5) * .9, 0.45, 0.38, step=5, seed=12)
 polyline(0.6, MEADOW[:-2])
 
-L1t = make_tone(0.52, 20, 520, streak_amt=0.8, seed=5); R1t = make_tone(0.74, 10, 530, streak_amt=0.8, seed=6)
+L1t = occ("L1", make_tone(0.52, 20, 520, streak_amt=0.8, seed=5)); R1t = occ("R1", make_tone(0.74, 10, 530, streak_amt=0.8, seed=6))
 hatch([L1], 66, 3.0, L1t, 0.26, 0.7, seed=13)
 hatch([L1], 138, 3.5, L1t, 0.62, 0.55, seed=14)
 hatch([L1], 100, 4.0, L1t, 0.86, 0.45, seed=15)
@@ -227,7 +271,7 @@ def fissures(poly, ridge, n, x0, x1, seed, width=0.8):
         length = rnd.uniform(60, 260)
         y_end = y + length
         while y < y_end:
-            if inside((x, y), poly): pts.append((x, y))
+            if inside((x, y), poly) and not on_path(x, y, 2): pts.append((x, y))
             elif pts: break
             y += 7; x += rnd.uniform(-3, 3) + (fbm(x * .1, y * .1) - .5) * 3
         if len(pts) > 5: polyline(width, pts)
@@ -235,6 +279,24 @@ fissures(L1, L1_RIDGE, 22, 0, 380, 21)
 fissures(R1, R1_RIDGE, 22, 1215, 1600, 22, width=0.9)
 fissures(L2, L2_RIDGE, 10, 410, 600, 23, width=0.6)
 fissures(R2, R2_RIDGE, 10, 1030, 1190, 24, width=0.6)
+
+# path edges: two fine lines, with a few stones along the tread
+rnd = random.Random(55)
+for pts, ws, _, occl in PATHS:
+    left, right = [], []
+    for i, (x, y) in enumerate(pts):
+        w = ws[i]
+        (ax, ay) = pts[max(0, i - 1)]; (bx, by) = pts[min(len(pts) - 1, i + 1)]
+        dx, dy = bx - ax, by - ay; L = math.hypot(dx, dy) or 1
+        nx, ny = -dy / L, dx / L
+        left.append((x + nx * w / 2, y + ny * w / 2)); right.append((x - nx * w / 2, y - ny * w / 2))
+    ew = 0.45 + max(ws) * 0.05
+    clipline(ew, left, occl, step=2); clipline(ew * 0.8, right, occl, step=2)
+    for i, (x, y) in list(enumerate(pts))[::5]:
+        w = ws[i]
+        if w > 3.5 and rnd.random() < 0.5 and not any(inside((x, y), o) for o in occl):
+            ox, oy = rnd.uniform(-w / 4, w / 4), rnd.uniform(-w / 4, w / 4)
+            polyline(0.5, [(x + ox - 0.8, y + oy), (x + ox + 0.8, y + oy)])
 
 # ------------------------------------------------------------------ waterfall (white ribbon with spray)
 half = len(FALLS) // 2
@@ -288,6 +350,7 @@ def forest(shore, x0, x1, count, seed, depth):
         x = rnd.uniform(x0, x1); y0 = interp_y(shore, x)
         y = y0 - rnd.uniform(2, depth) * (y0 - HORIZON + 30) / 160
         s = 0.35 + (y0 - HORIZON) / 170
+        if on_path(x, y, 4) or on_path(x, y - 8 * s, 4): continue
         spruce(x, y, s * rnd.uniform(0.8, 1.25))
 forest(LEFT_SHORE, 250, 430, 30, 31, 40)
 forest(LEFT_SHORE, 560, 640, 18, 34, 30)
