@@ -1,0 +1,48 @@
+# Dev tooling for the blog. Install mise (https://mise.jdx.dev), then:
+#   mise install       # install every tool below
+#   mise run setup     # install the hk git hooks
+#   mise tasks         # list the tasks below
+
+[tools]
+# NOTE: keep in sync with HUGO_VERSION in netlify.toml (Netlify doesn't read this file)
+hugo-extended = "0.121.2"
+deno = "1.39.4"
+node = "18.19.0"
+
+# Git hooks + linters (see hk.pkl)
+hk = "2.14.0"
+pkl = "0.33.1"
+"npm:prettier" = "2.7.1"
+"npm:markdownlint-cli" = "0.32.2"
+shellcheck = "0.9.0"
+taplo = "0.10.0"
+yamllint = "1.38.0"
+
+[tasks.setup]
+description = "Install the hk git hooks (run once after cloning)"
+run = "hk install --mise"
+
+[tasks.dev]
+description = "Serve the site locally, drafts included, on http://localhost:3113"
+run = "hugo server --buildDrafts --port 3113"
+
+[tasks.build]
+description = "Build the site into public/ (what Netlify runs)"
+run = "hugo"
+
+[tasks.lint]
+description = "Run every hk check against all files"
+run = "hk check --all"
+
+[tasks.fix]
+description = "Run every hk fixer against all files"
+run = "hk fix --all"
+
+[tasks."script:retrieve-collected-notes"]
+description = "Create Markdown files for each Collected Note (extra args are passed through)"
+run = "deno run --allow-read --allow-write --allow-net scripts/retrieve-collected-notes.ts"
+
+[tasks."script:convert-gdoc"]
+description = "Create Markdown files from an HTML export of a Google Doc"
+usage = 'arg "<html_file>" help="HTML export of the Google Doc"'
+run = 'deno run --allow-read --allow-write scripts/convert-gdoc.ts "${usage_html_file}"'

@@ -13,13 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add brew to PATH # https://github.com/actions/runner-images/issues/6283
-        if: runner.os == 'Linux'
-        run: echo "/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin" >> $GITHUB_PATH
-      - name: Install just
-        run: brew install just
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: deno
       - name: Retrieve Collected Notes
-        run: just script-retrieve-collected-notes
+        run: mise run script:retrieve-collected-notes
       - name: Commit and open PR
         # Use github CLI
         run: |

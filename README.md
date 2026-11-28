@@ -8,13 +8,21 @@
 ## Dev Details
 
 Built using [hugo](https://gohugo.io) after I got extremely fed up with Gatsby's hundreds of dependencies failing to install correctly.
-Now there's one Docker file to render the site and no dynamic content dependencies!
+Now there's one binary to render the site and no dynamic content dependencies!
 
-For future me: checkout the scripts in `justfile` to do what you need.
+For future me: tooling is managed by [mise](https://mise.jdx.dev) and git hooks by [hk](https://hk.jdx.dev).
+
+```sh
+mise install     # install hugo, deno, node, and the linters pinned in mise.toml
+mise run setup   # install the hk git hooks
+mise run dev     # serve locally with drafts on http://localhost:3113
+mise run lint    # run every check in hk.pkl against all files
+mise tasks       # list everything else (e.g. script:retrieve-collected-notes)
+```
 
 ## Deployment Details
 
-The blog is hosted with Netlify. It is rendered via the Netlify hugo integration as defined in `netlify.toml`. The HUGO_VERSION should match the version of the Docker image in the `justfile`.
+The blog is hosted with Netlify. It is rendered via the Netlify hugo integration as defined in `netlify.toml`. The HUGO_VERSION there should match the `hugo-extended` version in `mise.toml`.
 
 ## Content Types
 

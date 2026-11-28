@@ -1,0 +1,56 @@
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Builtins.pkl"
+
+// Git hooks and lint config. Tools come from mise.toml.
+//   mise run setup   install the git hooks
+//   mise run lint    hk check --all
+//   mise run fix     hk fix --all
+// Steps here run in the implicit `check`, `fix`, and `pre-commit` hooks
+// (pre-commit applies fixes and stages them).
+
+// Report every failing step instead of stopping at the first
+fail_fast = false
+
+steps {
+  ["check-case-conflict"] = Builtins.check_case_conflict
+  ["check-merge-conflict"] = Builtins.check_merge_conflict
+  ["check-symlinks"] = Builtins.check_symlinks
+  ["detect-private-key"] = Builtins.detect_private_key
+
+  ["end-of-file-fixer"] = (Builtins.newlines) {
+    exclude = "content/**"
+  }
+
+  // Convert CRLF line endings to LF
+  ["remove-crlf"] {
+    glob = "**/*"
+    check = #"! grep -l "$(printf '\r')" {{files}}"#
+    fix = #"perl -pi -e 's/\r$//' {{files}}"#
+  }
+
+  ["check-toml"] = Builtins.taplo
+
+  // Uses .prettierignore, which already skips content/, layouts/ and scripts/
+  ["prettier"] = Builtins.prettier
+
+  ["yamllint"] = (Builtins.yamllint) {
+    check = "yamllint --strict --config-file .yamllint.yaml {{files}}"
+  }
+
+  ["shellcheck"] = Builtins.shellcheck
+
+  ["markdown-lint"] = (Builtins.markdown_lint) {
+    exclude = "content/**"
+    check = "markdownlint --config .markdownlintrc {{files}}"
+    fix = "markdownlint --config .markdownlintrc --fix {{files}}"
+  }
+
+  // Deno scripts: lint, format, and type check (config in scripts/deno.json)
+  ["script-lint"] {
+    dir = "scripts"
+    glob = "**/*.ts"
+    exclude = "vendor/**"
+    check = "deno lint && deno fmt --check && deno check *.ts"
+    fix = "deno fmt"
+  }
+}
