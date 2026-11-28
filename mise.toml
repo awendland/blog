@@ -49,6 +49,10 @@ lychee --config lychee.toml --root-dir "$out" --remap "https://blog.alexwendland
 description = "Run every hk fixer against all files"
 run = "hk fix --all"
 
+[tasks."footer:generate"]
+description = "Regenerate the engraved fjord footer art (static/footer-fjord.svg)"
+run = "python3 scripts/fjord-footer.py static/footer-fjord.svg"
+
 [tasks."script:retrieve-collected-notes"]
 description = "Create Markdown files for each Collected Note (extra args are passed through)"
 run = "deno run --allow-read --allow-write --allow-net scripts/retrieve-collected-notes.ts"
