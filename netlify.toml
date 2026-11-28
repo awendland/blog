@@ -5,6 +5,13 @@
 [build.environment]
   HUGO_VERSION = "0.121.2"
 
+# Fingerprinted art (the filename changes whenever the content does), so browsers
+# can keep it forever without re-checking.
+[[headers]]
+  for = "/art/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Temporary redirects from old /notes/ paths to blog posts
 [[redirects]]
   from = "/healthcare/"

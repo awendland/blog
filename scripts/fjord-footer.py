@@ -7,7 +7,7 @@ paths run along the far shore, past two turf-roofed farms, up to the ridge and
 beside a waterfall. Tone = hatch density + cross-hatch layers, lighter with
 distance.
 
-Usage: mise run footer:generate  (or: python3 scripts/fjord-footer.py static/footer-fjord.svg)
+Usage: mise run footer:generate  (or: python3 scripts/fjord-footer.py assets/art/footer-fjord.svg)
 Standard library only; output is deterministic (fixed seeds).
 """
 import math, random, sys
@@ -425,17 +425,68 @@ for pts, ws, _, occl in PATHS:
             polyline(0.5, [(x + ox - r, y + oy), (x + ox, y + oy - r * 0.6), (x + ox + r, y + oy), (x + ox, y + oy + r * 0.5), (x + ox - r, y + oy)])
 
 # ------------------------------------------------------------------ output
-def fmt(v): return str(int(round(v)))
+# Keep the file small: simplify each stroke (Ramer-Douglas-Peucker, below what
+# the eye can see), round to whole pixels, and write relative coordinates with
+# minimal separators.
+SIMPLIFY_TOLERANCE = 0.25
+SMALL = 16  # strokes smaller than this (px) keep every point at 0.1px precision
+
+def simplify(pts, tol=SIMPLIFY_TOLERANCE):
+    if len(pts) < 3: return pts
+    keep = [False] * len(pts); keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (ax, ay), (bx, by) = pts[i], pts[j]
+        dx, dy = bx - ax, by - ay; L = math.hypot(dx, dy) or 1e-9
+        far, far_d = None, tol
+        for k in range(i + 1, j):
+            px, py = pts[k]
+            d = abs(dy * (px - ax) - dx * (py - ay)) / L
+            if d > far_d: far, far_d = k, d
+        if far is not None:
+            keep[far] = True; stack += [(i, far), (far, j)]
+    return [p for p, k in zip(pts, keep) if k]
+
+def num(v):
+    t = f"{v:.1f}".rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
+    if t.startswith("0."): t = t[1:]
+    elif t.startswith("-0."): t = "-" + t[2:]
+    return "0" if t in ("-0", "") else t
+
+def nums(values):
+    """Join numbers for path data, letting a minus sign stand in for a space."""
+    out, last = "", ""
+    for v in values:
+        t = num(v)
+        # a "-" always starts a new number; a leading "." does too, but only if the
+        # previous number already has its own decimal point
+        joinable = t.startswith("-") or (t.startswith(".") and "." in last)
+        out += t if (not out or joinable) else " " + t
+        last = t
+    return out
+
+def encode(pl):
+    xs = [x for x, _ in pl]; ys = [y for _, y in pl]
+    if max(max(xs) - min(xs), max(ys) - min(ys)) < SMALL:  # stones, cairn, roofs: keep the detail
+        pts = [(round(x, 1), round(y, 1)) for x, y in pl]
+        pts = [pts[0]] + [p for a, p in zip(pts, pts[1:]) if p != a]
+        if len(pts) < 2: return None
+        rel = []
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]): rel += [round(x2 - x1, 1), round(y2 - y1, 1)]
+        return "M" + nums(pts[0]) + "l" + nums(rel)
+    pts = [(int(round(x)), int(round(y))) for x, y in simplify(pl)]
+    pts = [pts[0]] + [p for a, p in zip(pts, pts[1:]) if p != a]
+    if len(pts) < 2: return None
+    rel = []
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]): rel += [x2 - x1, y2 - y1]
+    return "M" + nums(pts[0]) + "l" + nums(rel)
+
 out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice" fill="none" stroke="#111" stroke-linecap="round" stroke-linejoin="round">']
 for wdt in sorted(STROKES):
-    parts = []
-    for pl in STROKES[wdt]:
-        pts = [(fmt(x), fmt(y)) for x, y in pl]
-        dedup = [pts[0]] + [p for a, p in zip(pts, pts[1:]) if p != a]
-        if len(dedup) < 2: continue
-        parts.append("M" + " ".join(f"{x} {y}" for x, y in dedup))
-    out.append(f'<path stroke-width="{wdt:g}" d="{" ".join(parts)}"/>')
+    d = "".join(filter(None, (encode(pl) for pl in STROKES[wdt])))
+    if d: out.append(f'<path stroke-width="{wdt:g}" d="{d}"/>')
 out.append("</svg>")
-svg = "\n".join(out)
+svg = "\n".join(out) + "\n"
 open(sys.argv[1], "w").write(svg)
 print(f"{len(svg)/1024:.0f} KB, {sum(len(v) for v in STROKES.values())} strokes")
