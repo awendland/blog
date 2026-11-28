@@ -5,8 +5,8 @@
 [build.environment]
   HUGO_VERSION = "0.170.1"
 
-# Fingerprinted art (the filename changes whenever the content does), so browsers
-# can keep it forever without re-checking.
+# Fingerprinted images and art (the filename changes whenever the content does),
+# so browsers can keep them forever without re-checking.
 [[headers]]
   for = "/art/*"
   [headers.values]

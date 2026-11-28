@@ -1,7 +1,10 @@
 <div style="display: flex">
-  {{ $profilePic := resources.Get "profile-pic.jpg" }}
+  {{/* 2x the 50px display size, fingerprinted under /art/ so it's cached forever (see netlify.toml) */}}
+  {{ $profilePic := (resources.Get "art/profile-pic.jpg").Fill "100x100 Center q85" | fingerprint "md5" }}
   <img
     src="{{ $profilePic.RelPermalink }}"
+    width="50"
+    height="50"
     alt="{{ .Site.Params.author }}"
     style="
       margin-right: calc(0.5 * var(--rhythm));

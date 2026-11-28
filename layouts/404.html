@@ -16,7 +16,7 @@
     In the meantime, here's a comic for you (courtesy of
     <a href="https://www.smbc-comics.com/comic/wants">SMBC</a>):
   </p>
-  {{ $smbcPic := resources.Get "smbc-wants.png" }}
+  {{ $smbcPic := resources.Get "art/smbc-wants.png" | fingerprint "md5" }}
   <img
     src="{{ $smbcPic.RelPermalink }}"
     alt="BUT THIS TINY BLIP ON AN ELECTION PREDICTION GRAPH IS REALLY IMPORTANT"
