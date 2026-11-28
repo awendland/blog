@@ -17,6 +17,7 @@ mise install     # install hugo, deno, node, and the linters pinned in mise.toml
 mise run setup   # install the hk git hooks
 mise run dev     # serve locally with drafts on http://localhost:3113
 mise run lint    # run every check in hk.pkl against all files
+mise run links   # build the site and check every internal link and image
 mise tasks       # list everything else (e.g. script:retrieve-collected-notes)
 ```
 

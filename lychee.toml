@@ -1,0 +1,9 @@
+# Link checker config, used by `mise run links` (also run by hk). Checks the
+# built site offline: internal links, images, and assets only, no network.
+offline = true
+no_progress = true
+
+exclude = [
+  # Never committed when the post was written (2014); left as-is so post content is unchanged
+  'android-the-better-ux/2014-03-28_(ios|android)-actionbar-application\.png$',
+]

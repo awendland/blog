@@ -6,7 +6,8 @@ import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Builtin
 //   mise run lint    hk check --all
 //   mise run fix     hk fix --all
 // Steps here run in the implicit `check`, `fix`, and `pre-commit` hooks
-// (pre-commit applies fixes and stages them).
+// (pre-commit applies fixes and stages them). Blog post content under
+// content/ is only ever checked, never rewritten (except CRLF -> LF).
 
 // Report every failing step instead of stopping at the first
 fail_fast = false
@@ -30,18 +31,26 @@ steps {
 
   ["check-toml"] = Builtins.taplo
 
-  // Uses .prettierignore, which already skips content/, layouts/ and scripts/
-  ["prettier"] = Builtins.prettier
-
-  ["yamllint"] = (Builtins.yamllint) {
-    check = "yamllint --strict --config-file .yamllint.yaml {{files}}"
+  // YAML lint + format; config in .ryl.toml
+  ["yaml-lint"] = Builtins.ryl
+  ["yaml-format"] = (Builtins.ryl_format) {
+    depends = List("yaml-lint")
   }
 
-  ["shellcheck"] = Builtins.shellcheck
-
-  // Config in .rumdl.toml
+  // Markdown lint + format; config in .rumdl.toml
   ["markdown-lint"] = (Builtins.rumdl) {
     exclude = "content/**"
+  }
+  ["markdown-format"] = (Builtins.rumdl_format) {
+    exclude = "content/**"
+    depends = List("markdown-lint")
+  }
+
+  // GitHub Actions workflows: correctness and security
+  ["actionlint"] = Builtins.actionlint
+  ["zizmor"] = (Builtins.zizmor) {
+    check = "zizmor --no-progress --offline {{files}}"
+    fix = "zizmor --no-progress --offline --fix {{files}}"
   }
 
   // Deno scripts: lint, format, and type check (config in scripts/deno.json)
@@ -51,5 +60,12 @@ steps {
     exclude = "vendor/**"
     check = "deno lint && deno fmt --check && deno check *.ts"
     fix = "deno fmt"
+  }
+
+  // Build the site and check every internal link and image (see lychee.toml).
+  // Check-only: reports broken links in posts but never edits them.
+  ["links"] {
+    glob = List("content/**", "layouts/**", "static/**", "assets/**", "hugo.yaml", "lychee.toml")
+    check = "mise run links"
   }
 }

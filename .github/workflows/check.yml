@@ -1,15 +1,20 @@
 name: Check Commit
 
-on: # yamllint disable-line rule:truthy
+on:  # ryl disable-line rule:truthy
   pull_request:
   push:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   hk:
     name: "run hk checks"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
       - run: hk check --all

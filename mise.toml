@@ -6,17 +6,19 @@
 [tools]
 # NOTE: keep in sync with HUGO_VERSION in netlify.toml (Netlify doesn't read this file)
 hugo-extended = "0.121.2"
-deno = "1.39.4"
-node = "24.22.3"
+deno = "1.39.4" # content scripts in scripts/*.ts
+node = "24.22.3" # Bear/sitemap scripts in scripts/*.mjs
 
-# Git hooks + linters (see hk.pkl)
+# Git hooks + linters (see hk.pkl); all single binaries
 hk = "2.14.0"
 pkl = "0.33.1"
-"npm:prettier" = "3.10.1"
-shellcheck = "0.11.0"
-taplo = "0.10.0"
-yamllint = "1.38.0"
-rumdl = "0.3.7"
+taplo = "0.10.0" # TOML
+"aqua:owenlamont/ryl" = "0.30.0" # YAML
+rumdl = "0.3.7" # Markdown
+actionlint = "1.7.12" # GitHub Actions
+shellcheck = "0.11.0" # used by actionlint for workflow `run:` scripts
+zizmor = "1.33.1" # GitHub Actions security
+lychee = "0.24.2" # links in the built site
 
 [tasks.setup]
 description = "Install the hk git hooks (run once after cloning)"
@@ -33,6 +35,15 @@ run = "hugo"
 [tasks.lint]
 description = "Run every hk check against all files"
 run = "hk check --all"
+
+[tasks.links]
+description = "Build the site to a temp dir and check every internal link and image (offline)"
+run = """
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+hugo --quiet --destination "$out"
+lychee --config lychee.toml --root-dir "$out" --remap "https://blog.alexwendland.com file://$out" "$out/**/*.html"
+"""
 
 [tasks.fix]
 description = "Run every hk fixer against all files"
