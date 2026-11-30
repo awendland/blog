@@ -51,6 +51,8 @@ run = "hk fix --all"
 
 [tasks."footer:generate"]
 description = "Regenerate the engraved fjord footer art (assets/art/footer-fjord.svg)"
+# This rewrites the SVG from scratch. The footer easter egg hides data in it, so
+# after running this, re-embed it: node .ink/build.mjs --embed (see scripts/ink.md).
 run = "python3 scripts/fjord-footer.py assets/art/footer-fjord.svg"
 
 [tasks."script:retrieve-collected-notes"]

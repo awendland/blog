@@ -1,0 +1,6 @@
+{{- /* Inlined, obfuscated loader for the footer easter egg. The readable source
+       and generator live only in scripts/ink.age (encrypted); decrypt, edit and
+       rebuild with the steps in that archive's README. Nothing here or in the
+       page it runs in names what it draws. */ -}}
+{{- $ink := resources.Get "js/ink.js" | minify | fingerprint "md5" -}}
+<script>{{ $ink.Content | safeJS }}</script>

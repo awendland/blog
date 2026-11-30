@@ -289,3 +289,6 @@ $RECYCLE.BIN/
 
 # ryl cache
 .ryl_cache/
+
+# Hidden footer easter-egg source (committed only as scripts/ink.age)
+/.ink/
