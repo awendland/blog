@@ -62,6 +62,16 @@ steps {
     fix = "deno fmt"
   }
 
+  // Browser JS shipped under assets/: format + lint with deno (no type check).
+  // The generated, obfuscated assets/js/ink.js is excluded on purpose; it also
+  // carries its own deno-fmt-ignore-file so a manual `deno fmt` skips it too.
+  ["asset-js"] {
+    glob = "assets/**/*.js"
+    exclude = "assets/js/ink.js"
+    check = "deno fmt --check {{files}} && deno lint {{files}}"
+    fix = "deno fmt {{files}}"
+  }
+
   // Build the site and check every internal link and image (see lychee.toml).
   // Check-only: reports broken links in posts but never edits them.
   ["links"] {
